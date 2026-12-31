@@ -12,13 +12,12 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
-      - name: Build debug APK
-        run: |
-          cd $GITHUB_WORKSPACE
-          gradle wrapper --gradle-version 8.7 || true
-          chmod +x gradlew || true
-          ./gradlew :app:assembleRelease --no-daemon --stacktrace || ./gradlew :app:assembleDebug --no-daemon --stacktrace
+      - uses: gradle/actions/setup-gradle@v3
+        with:
+          gradle-version: '8.7'
+      - name: Build APK
+        run: gradle :app:assembleDebug --no-daemon --stacktrace
       - uses: actions/upload-artifact@v4
         with:
-          name: apk
+          name: fatwa-ai-apk
           path: app/build/outputs/apk/**/*.apk
