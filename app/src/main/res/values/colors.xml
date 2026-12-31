@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="cream">#F9F8F4</color>
+    <color name="green">#0E5A36</color>
+    <color name="gold">#A2854B</color>
+    <color name="ink">#1C1C1A</color>
+    <color name="card">#FFFFFF</color>
+    <color name="line">#E6E2D8</color>
+    <color name="dark_bg">#12140F</color>
+    <color name="dark_card">#1B1F18</color>
+    <color name="dark_ink">#F2F1EC</color>
+    <color name="dark_line">#2C3128</color>
+</resources>

@@ -1,0 +1,96 @@
+package com.hesham.fatwaai;
+
+import android.content.Context;
+
+import org.json.JSONArray;
+import org.json.JSONObject;
+
+import java.io.BufferedReader;
+import java.io.InputStream;
+import java.io.InputStreamReader;
+import java.io.OutputStream;
+import java.net.HttpURLConnection;
+import java.net.URL;
+import java.nio.charset.StandardCharsets;
+
+/** Talks to the fatwa engine. All rulings live on the server; the app only renders. */
+public class Api {
+    public static final String ENDPOINT =
+            "https://script.google.com/macros/s/AKfycbwAvKM6rFujW9MCbSdg8YrioH5P__yzctGo6BwivKnPCG6Wy_46CjyrrTGmKeDkW0Ms/exec";
+
+    public static JSONObject ask(Context ctx, String question) throws Exception {
+        JSONObject body = new JSONObject();
+        body.put("q", question);
+        body.put("cid", Prefs.deviceId(ctx));
+        body.put("ip", "");
+        body.put("fp", Prefs.fingerprint(ctx));
+        body.put("ctx", "");
+        body.put("fatwa", new JSONArray());
+        body.put("tafsir", new JSONArray());
+
+        HttpURLConnection conn = (HttpURLConnection) new URL(ENDPOINT).openConnection();
+        conn.setRequestMethod("POST");
+        conn.setConnectTimeout(20000);
+        conn.setReadTimeout(60000);
+        conn.setDoOutput(true);
+        conn.setRequestProperty("Content-Type", "text/plain;charset=utf-8");
+        byte[] out = body.toString().getBytes(StandardCharsets.UTF_8);
+        OutputStream os = conn.getOutputStream();
+        os.write(out);
+        os.flush();
+        os.close();
+
+        int code = conn.getResponseCode();
+        InputStream is = (code >= 200 && code < 300) ? conn.getInputStream() : conn.getErrorStream();
+        StringBuilder sb = new StringBuilder();
+        if (is != null) {
+            BufferedReader br = new BufferedReader(new InputStreamReader(is, StandardCharsets.UTF_8));
+            String line;
+            while ((line = br.readLine()) != null) sb.append(line);
+            br.close();
+        }
+        conn.disconnect();
+        if (code < 200 || code >= 300) throw new Exception("HTTP " + code);
+        return new JSONObject(sb.toString());
+    }
+
+    /** Build a chat message from an engine response. */
+    public static Msg toMsg(JSONObject res) {
+        String verdict = res.optString("verdict", "");
+        if ("busy".equals(verdict)) {
+            return new Msg(Msg.SYS, res.optString("message", "الخدمة مشغولة دلوقتي، جرّب تاني بعد شوية."));
+        }
+        if ("banned".equals(verdict) || "warning".equals(verdict) || "chat".equals(verdict)
+                || "about".equals(verdict) || "clarify".equals(verdict) || "none".equals(verdict)) {
+            return new Msg(Msg.SYS, res.optString("message", "مفيش فتوى للشيخ عن الموضوع ده."));
+        }
+        Msg m = new Msg(Msg.AI, "");
+        m.ruling = res.optString("ruling", "");
+        m.summary = res.optString("summary", "");
+        m.condition = res.optString("condition", "");
+        m.notice = res.optString("notice", "");
+        JSONArray srcs = res.optJSONArray("sources");
+        if (srcs != null) {
+            for (int i = 0; i < srcs.length(); i++) {
+                JSONObject o = srcs.optJSONObject(i);
+                if (o == null) continue;
+                Src s = new Src();
+                s.type = o.optString("type", "fatwa");
+                s.title = o.optString("title", "");
+                s.text = o.optString("text", "");
+                s.url = o.optString("url", "");
+                s.number = o.optString("number", "");
+                s.date = o.optString("date", "");
+                m.sources.add(s);
+                if ("video".equals(s.type) && m.videoUrl.isEmpty()) {
+                    m.videoUrl = s.url;
+                    m.videoTitle = s.title;
+                }
+            }
+        }
+        if (m.sources.isEmpty() && m.summary.isEmpty()) {
+            return new Msg(Msg.SYS, res.optString("message", "مفيش فتوى للشيخ عن الموضوع ده."));
+        }
+        return m;
+    }
+}

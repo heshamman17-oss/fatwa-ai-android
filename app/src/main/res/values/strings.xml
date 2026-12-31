@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">فتاوى العدوي</string>
+    <string name="welcome_title">أهلاً بيك</string>
+    <string name="welcome_body">اسألني في فتوى أو تفسير للشيخ مصطفى العدوي، وأنا أرد بفتوى من مصادره الرسمية.</string>
+    <string name="input_hint">اكتب سؤالك…</string>
+    <string name="send">إرسال</string>
+    <string name="new_chat">محادثة جديدة</string>
+    <string name="menu_channel">قناة فجر الفرقان</string>
+    <string name="menu_dev">قناة المطور</string>
+    <string name="sources">المصادر</string>
+    <string name="watch_video">شوف الفيديو على يوتيوب</string>
+    <string name="ruling_head">الحكم في الفتوى:</string>
+    <string name="copy">نسخ</string>
+    <string name="copied">تم النسخ</string>
+    <string name="dev_line">المبرمج: هشام مصطفى</string>
+    <string name="contact">صفحة التواصل</string>
+</resources>
