@@ -84,8 +84,13 @@ public class Api {
             Msg n = new Msg(Msg.SYS, msg.isEmpty() ? "مفيش فتوى للشيخ عن الموضوع ده." : msg);
             String q = res.optString("q", "");
             n.linkText = "دور على القناة";
-            n.linkUrl = "https://www.youtube.com/@ftawamostafaaladwy/search?query="
-                    + java.net.URLEncoder.encode(q.length() > 60 ? q.substring(0, 60) : q, "UTF-8");
+            String enc;
+            try {
+                enc = java.net.URLEncoder.encode(q.length() > 60 ? q.substring(0, 60) : q, "UTF-8");
+            } catch (Exception e) {
+                enc = "";
+            }
+            n.linkUrl = "https://www.youtube.com/@ftwamostafaaladwy/search?query=" + enc;
             return n;
         }
         Msg m = new Msg(Msg.AI, "");
