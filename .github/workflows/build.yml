@@ -26,6 +26,30 @@ jobs:
           KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
           KEY_PASS: ${{ secrets.KEY_PASS }}
         run: gradle :app:assembleRelease --no-daemon --stacktrace
+      - name: Verify version from the APK itself
+        run: |
+          APK=$(ls app/build/outputs/apk/release/*.apk | head -1)
+          AAPT=$(ls $ANDROID_HOME/build-tools/*/aapt2 2>/dev/null | head -1)
+          echo "APK: $APK"
+          if [ -n "$AAPT" ]; then
+            $AAPT dump badging "$APK" | head -1
+          fi
+          pip install --quiet pyaxmlparser
+          python3 - "$APK" <<'PY'
+          import sys
+          from pyaxmlparser import APK
+          a = APK(sys.argv[1])
+          print("VERSION_NAME=%s VERSION_CODE=%s PACKAGE=%s" % (a.version_name, a.version_code, a.package))
+          expected = open('app/build.gradle', encoding='utf-8').read()
+          import re
+          m = re.search(r'versionCode\s+(\d+)', expected)
+          n = re.search(r'versionName\s+"([^"]+)"', expected)
+          if m and int(a.version_code) != int(m.group(1)):
+              sys.exit("versionCode mismatch: apk=%s gradle=%s" % (a.version_code, m.group(1)))
+          if n and a.version_name != n.group(1):
+              sys.exit("versionName mismatch: apk=%s gradle=%s" % (a.version_name, n.group(1)))
+          print("version in APK matches gradle")
+          PY
       - uses: actions/upload-artifact@v4
         with:
           name: fatwa-ai-release
