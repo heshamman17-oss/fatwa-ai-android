@@ -48,7 +48,7 @@ public class Api {
             BufferedReader br = new BufferedReader(new InputStreamReader(is, StandardCharsets.UTF_8));
             String line;
             while ((line = br.readLine()) != null) {
-                if (sb.length() > 2000000) break;
+                if (sb.length() > 300000) break;
                 sb.append(line);
             }
             br.close();
@@ -61,12 +61,27 @@ public class Api {
     /** Build a chat message from an engine response. */
     public static Msg toMsg(JSONObject res) {
         String verdict = res.optString("verdict", "");
+        String msg = res.optString("message", "");
         if ("busy".equals(verdict)) {
-            return new Msg(Msg.SYS, res.optString("message", "الخدمة مشغولة دلوقتي، جرّب تاني بعد شوية."));
+            return new Msg(Msg.SYS, msg.isEmpty() ? "الخدمة مشغولة دلوقتي، جرّب تاني بعد شوية." : msg);
         }
-        if ("banned".equals(verdict) || "warning".equals(verdict) || "chat".equals(verdict)
-                || "about".equals(verdict) || "clarify".equals(verdict) || "none".equals(verdict)) {
-            return new Msg(Msg.SYS, res.optString("message", "مفيش فتوى للشيخ عن الموضوع ده."));
+        if ("banned".equals(verdict)) {
+            return new Msg(Msg.SYS, msg.isEmpty() ? "الخدمة متوقفة عندك لمدة ساعة. تقدر ترجع بعد ساعة." : msg);
+        }
+        if ("warning".equals(verdict)) {
+            return new Msg(Msg.SYS, msg.isEmpty() ? "خلينا في أدب الحديث، ولو تكرر الكلام ده هتوقف الخدمة عنك ساعة." : msg);
+        }
+        if ("about".equals(verdict)) {
+            return new Msg(Msg.SYS, msg.isEmpty() ? "المبرمج: هشام مصطفى." : msg);
+        }
+        if ("chat".equals(verdict)) {
+            return new Msg(Msg.SYS, msg.isEmpty() ? "أنا هنا لفتاوى وتفسير الشيخ مصطفى العدوي بس." : msg);
+        }
+        if ("clarify".equals(verdict)) {
+            return new Msg(Msg.SYS, msg.isEmpty() ? "وضّح سؤالك أكتر أو اكتبه بصيغة تانية." : msg);
+        }
+        if ("none".equals(verdict)) {
+            return new Msg(Msg.SYS, msg.isEmpty() ? "مفيش فتوى للشيخ عن الموضوع ده." : msg);
         }
         Msg m = new Msg(Msg.AI, "");
         m.ruling = res.optString("ruling", "");
@@ -92,7 +107,7 @@ public class Api {
                 }
             }
         }
-        if (m.sources.isEmpty() && m.summary.isEmpty()) {
+        if (m.sources.isEmpty() && m.summary.isEmpty() && m.ruling.isEmpty()) {
             return new Msg(Msg.SYS, res.optString("message", "مفيش فتوى للشيخ عن الموضوع ده."));
         }
         return m;

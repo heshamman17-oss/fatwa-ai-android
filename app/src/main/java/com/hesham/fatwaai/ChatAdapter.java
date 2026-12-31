@@ -14,6 +14,7 @@ import android.widget.LinearLayout;
 import android.widget.TextView;
 
 import androidx.annotation.NonNull;
+import androidx.core.content.res.ResourcesCompat;
 import androidx.recyclerview.widget.RecyclerView;
 
 import java.util.ArrayList;
@@ -148,7 +149,7 @@ public class ChatAdapter extends RecyclerView.Adapter<ChatAdapter.VH> {
             TextView big = new TextView(ctx);
             big.setText(m.ruling.trim());
             big.setTextSize(TypedValue.COMPLEX_UNIT_SP, 28);
-            big.setTypeface(Typeface.DEFAULT_BOLD);
+            big.setTypeface(font(true));
             big.setTextColor(ctx.getColor(R.color.green));
             big.setPadding(0, 0, 0, dp(8));
             card.addView(big);
@@ -192,7 +193,7 @@ public class ChatAdapter extends RecyclerView.Adapter<ChatAdapter.VH> {
             btn.setText("▶  " + ctx.getString(R.string.watch_video));
             btn.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15);
             btn.setTextColor(Color.WHITE);
-            btn.setTypeface(Typeface.DEFAULT_BOLD);
+            btn.setTypeface(font(true));
             btn.setGravity(Gravity.CENTER);
             btn.setPadding(dp(12), dp(10), dp(12), dp(10));
             btn.setBackgroundResource(R.drawable.bg_btn);
@@ -210,7 +211,7 @@ public class ChatAdapter extends RecyclerView.Adapter<ChatAdapter.VH> {
             TextView head = new TextView(ctx);
             head.setText(ctx.getString(R.string.sources));
             head.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15);
-            head.setTypeface(Typeface.DEFAULT_BOLD);
+            head.setTypeface(font(true));
             head.setTextColor(ink());
             head.setPadding(0, dp(12), 0, dp(4));
             card.addView(head);
@@ -221,7 +222,7 @@ public class ChatAdapter extends RecyclerView.Adapter<ChatAdapter.VH> {
                 TextView t = new TextView(ctx);
                 t.setText(TextUtils.isEmpty(s.title) ? "فتوى" : s.title);
                 t.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
-                t.setTypeface(Typeface.DEFAULT_BOLD);
+                t.setTypeface(font(true));
                 t.setTextColor(ink());
                 one.addView(t);
                 String meta = "";
@@ -285,6 +286,15 @@ public class ChatAdapter extends RecyclerView.Adapter<ChatAdapter.VH> {
             ctx.startActivity(i);
         } catch (Throwable ignored) {
         }
+    }
+
+    private android.graphics.Typeface font(boolean bold) {
+        try {
+            android.graphics.Typeface f = ResourcesCompat.getFont(ctx, R.font.cairo);
+            if (f != null) return bold ? android.graphics.Typeface.create(f, android.graphics.Typeface.BOLD) : f;
+        } catch (Throwable ignored) {
+        }
+        return bold ? android.graphics.Typeface.DEFAULT_BOLD : android.graphics.Typeface.DEFAULT;
     }
 
     private int ink() {

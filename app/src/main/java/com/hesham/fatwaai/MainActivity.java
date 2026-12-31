@@ -50,6 +50,7 @@ public class MainActivity extends AppCompatActivity {
         night = (getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK)
                 == Configuration.UI_MODE_NIGHT_YES;
         buildUi();
+        checkUpdates();
     }
 
     private int dp(int v) {
@@ -87,6 +88,7 @@ public class MainActivity extends AppCompatActivity {
         more.setImageDrawable(ContextCompat.getDrawable(this, android.R.drawable.ic_menu_more));
         more.setBackgroundColor(Color.TRANSPARENT);
         more.setContentDescription("المزيد");
+        more.setLayoutParams(new LinearLayout.LayoutParams(dp(48), dp(48)));
         more.setOnClickListener(this::showMenu);
         head.addView(more);
 
@@ -94,6 +96,7 @@ public class MainActivity extends AppCompatActivity {
         fresh.setImageDrawable(ContextCompat.getDrawable(this, android.R.drawable.ic_menu_add));
         fresh.setBackgroundColor(Color.TRANSPARENT);
         fresh.setContentDescription(getString(R.string.new_chat));
+        fresh.setLayoutParams(new LinearLayout.LayoutParams(dp(48), dp(48)));
         fresh.setOnClickListener(v -> startNewChat());
         head.addView(fresh);
 
@@ -187,9 +190,21 @@ public class MainActivity extends AppCompatActivity {
 
     private void open(String url) {
         try {
-            startActivity(new android.content.Intent(android.content.Intent.ACTION_VIEW, Uri.parse(url)));
+            Uri u = Uri.parse(url);
+            String sch = u.getScheme() == null ? "" : u.getScheme().toLowerCase();
+            if (!sch.equals("https") && !sch.equals("http")) return;
+            startActivity(new android.content.Intent(android.content.Intent.ACTION_VIEW, u));
         } catch (Throwable ignored) {
         }
+    }
+
+    private void checkUpdates() {
+        UpdateManager.check(this, (version, apkUrl) -> runOnUiThread(() -> {
+            if (isFinishing() || isDestroyed()) return;
+            Snackbar.make(list, "فيه نسخة أحدث (" + version + ")", Snackbar.LENGTH_INDEFINITE)
+                    .setAction("تحميل", v -> open(apkUrl))
+                    .show();
+        }));
     }
 
     private void startNewChat() {
