@@ -81,7 +81,12 @@ public class Api {
             return new Msg(Msg.SYS, msg.isEmpty() ? "وضّح سؤالك أكتر أو اكتبه بصيغة تانية." : msg);
         }
         if ("none".equals(verdict)) {
-            return new Msg(Msg.SYS, msg.isEmpty() ? "مفيش فتوى للشيخ عن الموضوع ده." : msg);
+            Msg n = new Msg(Msg.SYS, msg.isEmpty() ? "مفيش فتوى للشيخ عن الموضوع ده." : msg);
+            String q = res.optString("q", "");
+            n.linkText = "دور على القناة";
+            n.linkUrl = "https://www.youtube.com/@ftawamostafaaladwy/search?query="
+                    + java.net.URLEncoder.encode(q.length() > 60 ? q.substring(0, 60) : q, "UTF-8");
+            return n;
         }
         Msg m = new Msg(Msg.AI, "");
         m.ruling = res.optString("ruling", "");

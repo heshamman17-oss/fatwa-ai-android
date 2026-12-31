@@ -91,7 +91,7 @@ public class ChatAdapter extends RecyclerView.Adapter<ChatAdapter.VH> {
             h.row.addView(bubble("…", false));
         } else if (m.kind == Msg.SYS) {
             h.row.setGravity(Gravity.START);
-            h.row.addView(softCard(m.text));
+            h.row.addView(softCard(m.text, m.linkText, m.linkUrl));
         } else {
             h.row.setGravity(Gravity.START);
             h.row.addView(answerCard(m));
@@ -122,6 +122,10 @@ public class ChatAdapter extends RecyclerView.Adapter<ChatAdapter.VH> {
     }
 
     private View softCard(String text) {
+        return softCard(text, "", "");
+    }
+
+    private View softCard(String text, String linkText, String linkUrl) {
         LinearLayout box = new LinearLayout(ctx);
         box.setOrientation(LinearLayout.VERTICAL);
         box.setPadding(dp(14), dp(12), dp(14), dp(12));
@@ -132,6 +136,17 @@ public class ChatAdapter extends RecyclerView.Adapter<ChatAdapter.VH> {
         tv.setTextColor(ink());
         tv.setLineSpacing(dp(3), 1f);
         box.addView(tv);
+        if (!linkText.isEmpty() && !linkUrl.isEmpty()) {
+            TextView link = new TextView(ctx);
+            link.setText(linkText + " ↗");
+            link.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
+            link.setTypeface(font(true));
+            link.setTextColor(ctx.getColor(R.color.green));
+            link.setPadding(0, dp(8), 0, 0);
+            final String u = linkUrl;
+            link.setOnClickListener(v -> open(u));
+            box.addView(link);
+        }
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         box.setLayoutParams(lp);

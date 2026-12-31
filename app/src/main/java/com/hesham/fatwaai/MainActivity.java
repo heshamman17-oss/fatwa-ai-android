@@ -232,6 +232,7 @@ public class MainActivity extends AppCompatActivity {
             boolean failed = false;
             try {
                 JSONObject res = Api.ask(getApplicationContext(), q);
+                if (!res.has("q")) res.put("q", q);
                 reply = Api.toMsg(res);
             } catch (Exception e) {
                 failed = true;

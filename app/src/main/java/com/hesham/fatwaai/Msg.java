@@ -18,6 +18,8 @@ public class Msg {
     public String notice = "";
     public String videoUrl = "";
     public String videoTitle = "";
+    public String linkUrl = "";
+    public String linkText = "";
     public List<Src> sources = new ArrayList<>();
 
     public Msg(int kind, String text) {
