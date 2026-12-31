@@ -16,7 +16,7 @@ import java.nio.charset.StandardCharsets;
 /** Talks to the fatwa engine. All rulings live on the server; the app only renders. */
 public class Api {
     public static final String ENDPOINT =
-            "https://script.google.com/macros/s/AKfycbwAvKM6rFujW9MCbSdg8YrioH5P__yzctGo6BwivKnPCG6Wy_46CjyrrTGmKeDkW0Ms/exec";
+            "https://script.google.com/macros/s/AKfycbxZAJ89da7o3E1vc5M2_RertkJVJXFUw3_AY2Y_5rIlwb-enVUzcenAn0tdqlSFd-nn/exec";
 
     public static JSONObject ask(Context ctx, String question) throws Exception {
         JSONObject body = new JSONObject();
