@@ -23,7 +23,7 @@ public class Api {
         body.put("q", question);
         final Context app = ctx.getApplicationContext();
         body.put("cid", Prefs.deviceId(app));
-        body.put("ip", "");
+        body.put("ip", publicIp(app));
         body.put("fp", Prefs.fingerprint(app));
         body.put("ctx", "");
         body.put("fatwa", new JSONArray());
@@ -56,6 +56,36 @@ public class Api {
         conn.disconnect();
         if (code < 200 || code >= 300) throw new Exception("HTTP " + code);
         return new JSONObject(sb.toString());
+    }
+
+    /** Public IP, needed by the server's ban key (IP + fingerprint). Cached for 6 hours. */
+    private static String publicIp(Context app) {
+        String cached = Prefs.cachedIp(app);
+        if (!cached.isEmpty()) return cached;
+        HttpURLConnection conn = null;
+        try {
+            conn = (HttpURLConnection) new URL("https://api.ipify.org").openConnection();
+            conn.setConnectTimeout(6000);
+            conn.setReadTimeout(6000);
+            if (conn.getResponseCode() != 200) return "";
+            StringBuilder sb = new StringBuilder();
+            BufferedReader br = new BufferedReader(new InputStreamReader(conn.getInputStream(), StandardCharsets.UTF_8));
+            String line;
+            while ((line = br.readLine()) != null) {
+                if (sb.length() > 200) break;
+                sb.append(line);
+            }
+            br.close();
+            String ip = sb.toString().trim();
+            if (ip.length() > 5 && ip.length() < 46) {
+                Prefs.saveIp(app, ip);
+                return ip;
+            }
+        } catch (Throwable ignored) {
+        } finally {
+            if (conn != null) conn.disconnect();
+        }
+        return "";
     }
 
     /** Build a chat message from an engine response. */
