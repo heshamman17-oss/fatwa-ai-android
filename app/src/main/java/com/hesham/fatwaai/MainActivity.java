@@ -15,7 +15,12 @@ import android.widget.ImageButton;
 import android.widget.LinearLayout;
 import android.widget.PopupMenu;
 import android.widget.TextView;
-import android.widget.Toast;
+import com.google.android.material.snackbar.Snackbar;
+
+import androidx.core.content.ContextCompat;
+
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.recyclerview.widget.LinearLayoutManager;
@@ -35,6 +40,8 @@ public class MainActivity extends AppCompatActivity {
     private EditText input;
     private LinearLayout welcome;
     private boolean busy = false;
+    private final ExecutorService io = Executors.newSingleThreadExecutor();
+    private String lastQuestion = "";
     private boolean night = false;
 
     @Override
@@ -56,6 +63,7 @@ public class MainActivity extends AppCompatActivity {
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
         root.setBackgroundColor(bg);
+        root.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
         root.setLayoutParams(new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.MATCH_PARENT));
 
@@ -76,14 +84,14 @@ public class MainActivity extends AppCompatActivity {
         head.addView(title);
 
         ImageButton more = new ImageButton(this);
-        more.setImageDrawable(getDrawable(android.R.drawable.ic_menu_more));
+        more.setImageDrawable(ContextCompat.getDrawable(this, android.R.drawable.ic_menu_more));
         more.setBackgroundColor(Color.TRANSPARENT);
         more.setContentDescription("المزيد");
         more.setOnClickListener(this::showMenu);
         head.addView(more);
 
         ImageButton fresh = new ImageButton(this);
-        fresh.setImageDrawable(getDrawable(android.R.drawable.ic_menu_add));
+        fresh.setImageDrawable(ContextCompat.getDrawable(this, android.R.drawable.ic_menu_add));
         fresh.setBackgroundColor(Color.TRANSPARENT);
         fresh.setContentDescription(getString(R.string.new_chat));
         fresh.setOnClickListener(v -> startNewChat());
@@ -150,7 +158,7 @@ public class MainActivity extends AppCompatActivity {
         bar.addView(input);
 
         ImageButton sendBtn = new ImageButton(this);
-        sendBtn.setImageDrawable(getDrawable(android.R.drawable.ic_menu_send));
+        sendBtn.setImageDrawable(ContextCompat.getDrawable(this, android.R.drawable.ic_menu_send));
         sendBtn.setBackgroundResource(R.drawable.bg_btn);
         sendBtn.setContentDescription(getString(R.string.send));
         sendBtn.setOnClickListener(v -> send());
@@ -163,7 +171,7 @@ public class MainActivity extends AppCompatActivity {
     }
 
     private void showMenu(View anchor) {
-        PopupMenu pm = new PopupMenu(this, anchor);
+        PopupMenu pm = new PopupMenu(this, anchor, Gravity.END);
         pm.getMenu().add(getString(R.string.menu_channel));
         pm.getMenu().add(getString(R.string.menu_dev));
         pm.getMenu().add(getString(R.string.dev_line));
@@ -193,6 +201,9 @@ public class MainActivity extends AppCompatActivity {
         if (busy) return;
         final String q = input.getText().toString().trim();
         if (q.length() < 2) return;
+        android.view.inputmethod.InputMethodManager imm =
+                (android.view.inputmethod.InputMethodManager) getSystemService(INPUT_METHOD_SERVICE);
+        if (imm != null) imm.hideSoftInputFromWindow(input.getWindowToken(), 0);
         input.setText("");
         welcome.setVisibility(View.GONE);
         adapter.add(new Msg(Msg.USER, q));
@@ -200,22 +211,70 @@ public class MainActivity extends AppCompatActivity {
         scrollBottom();
         busy = true;
 
-        new Thread(() -> {
+        lastQuestion = q;
+        io.execute(() -> {
             Msg reply;
+            boolean failed = false;
             try {
-                JSONObject res = Api.ask(this, q);
+                JSONObject res = Api.ask(getApplicationContext(), q);
                 reply = Api.toMsg(res);
             } catch (Exception e) {
+                failed = true;
                 reply = new Msg(Msg.SYS, "النت عندك واقع شكله كده — جرّب تاني بعد شوية.");
             }
             final Msg out = reply;
+            final boolean bad = failed;
             runOnUiThread(() -> {
+                if (isFinishing() || isDestroyed()) return;
                 adapter.removeLast();
                 adapter.add(out);
                 busy = false;
                 scrollBottom();
+                if (bad) {
+                    Snackbar.make(list, "مفيش اتصال", Snackbar.LENGTH_LONG)
+                            .setAction("إعادة المحاولة", v -> retry())
+                            .show();
+                }
             });
-        }).start();
+        });
+    }
+
+    private void retry() {
+        if (busy || lastQuestion.isEmpty()) return;
+        input.setText(lastQuestion);
+        adapter.removeLast();
+        send();
+    }
+
+    @Override
+    public void onBackPressed() {
+        if (input != null && input.isFocused()) {
+            android.view.inputmethod.InputMethodManager imm =
+                    (android.view.inputmethod.InputMethodManager) getSystemService(INPUT_METHOD_SERVICE);
+            if (imm != null) imm.hideSoftInputFromWindow(input.getWindowToken(), 0);
+            input.clearFocus();
+            return;
+        }
+        super.onBackPressed();
+    }
+
+    @Override
+    public void onConfigurationChanged(Configuration newConfig) {
+        super.onConfigurationChanged(newConfig);
+        boolean n = (newConfig.uiMode & Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES;
+        if (n != night) {
+            night = n;
+            java.util.List<Msg> keep = adapter.items();
+            buildUi();
+            for (Msg m : keep) adapter.add(m);
+            if (!keep.isEmpty()) welcome.setVisibility(View.GONE);
+        }
+    }
+
+    @Override
+    protected void onDestroy() {
+        super.onDestroy();
+        io.shutdownNow();
     }
 
     private void scrollBottom() {

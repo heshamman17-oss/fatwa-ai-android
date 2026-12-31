@@ -43,6 +43,10 @@ public class ChatAdapter extends RecyclerView.Adapter<ChatAdapter.VH> {
         notifyItemRemoved(i);
     }
 
+    public java.util.List<Msg> items() {
+        return new ArrayList<>(items);
+    }
+
     public void clear() {
         items.clear();
         notifyDataSetChanged();
@@ -68,6 +72,7 @@ public class ChatAdapter extends RecyclerView.Adapter<ChatAdapter.VH> {
         row.setLayoutParams(new RecyclerView.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         row.setOrientation(LinearLayout.VERTICAL);
+        row.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
         int pad = dp(12);
         row.setPadding(pad, dp(6), pad, dp(6));
         return new VH(row);

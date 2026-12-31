@@ -15,9 +15,18 @@ jobs:
       - uses: gradle/actions/setup-gradle@v3
         with:
           gradle-version: '8.7'
-      - name: Build APK
-        run: gradle :app:assembleDebug --no-daemon --stacktrace
+      - name: Decode keystore
+        run: |
+          mkdir -p "$GITHUB_WORKSPACE/keystore"
+          echo "${{ secrets.KEYSTORE_B64 }}" | base64 -d > "$GITHUB_WORKSPACE/keystore/release.jks"
+      - name: Build signed release APK
+        env:
+          KEYSTORE_PATH: ${{ github.workspace }}/keystore/release.jks
+          KS_PASS: ${{ secrets.KS_PASS }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASS: ${{ secrets.KEY_PASS }}
+        run: gradle :app:assembleRelease --no-daemon --stacktrace
       - uses: actions/upload-artifact@v4
         with:
-          name: fatwa-ai-apk
-          path: app/build/outputs/apk/**/*.apk
+          name: fatwa-ai-release
+          path: app/build/outputs/apk/release/*.apk

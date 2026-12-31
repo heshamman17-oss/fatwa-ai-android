@@ -21,9 +21,10 @@ public class Api {
     public static JSONObject ask(Context ctx, String question) throws Exception {
         JSONObject body = new JSONObject();
         body.put("q", question);
-        body.put("cid", Prefs.deviceId(ctx));
+        final Context app = ctx.getApplicationContext();
+        body.put("cid", Prefs.deviceId(app));
         body.put("ip", "");
-        body.put("fp", Prefs.fingerprint(ctx));
+        body.put("fp", Prefs.fingerprint(app));
         body.put("ctx", "");
         body.put("fatwa", new JSONArray());
         body.put("tafsir", new JSONArray());
@@ -46,7 +47,10 @@ public class Api {
         if (is != null) {
             BufferedReader br = new BufferedReader(new InputStreamReader(is, StandardCharsets.UTF_8));
             String line;
-            while ((line = br.readLine()) != null) sb.append(line);
+            while ((line = br.readLine()) != null) {
+                if (sb.length() > 2000000) break;
+                sb.append(line);
+            }
             br.close();
         }
         conn.disconnect();
