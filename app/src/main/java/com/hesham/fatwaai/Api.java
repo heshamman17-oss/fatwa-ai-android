@@ -15,8 +15,12 @@ import java.nio.charset.StandardCharsets;
 
 /** Talks to the fatwa engine. All rulings live on the server; the app only renders. */
 public class Api {
-    public static final String ENDPOINT =
-            "https://script.google.com/macros/s/AKfycbxZAJ89da7o3E1vc5M2_RertkJVJXFUw3_AY2Y_5rIlwb-enVUzcenAn0tdqlSFd-nn/exec";
+    public static final String CONFIG_URL =
+            "https://heshamman17-oss.github.io/fajr-al-furqan/ai/data/engine.json";
+
+    /** The live engine URL. Refreshed from CONFIG_URL so a new deployment needs no app update. */
+    public static volatile String ENDPOINT =
+            "https://script.google.com/macros/s/AKfycbzFM1DIRWgHhOZaDrlaS_STQS6OC98vaDpYDCEduthINgd3dsr3V17X9-_O7LpLUPWQ/exec";
 
     public static JSONObject ask(Context ctx, String question) throws Exception {
         JSONObject body = new JSONObject();
@@ -56,6 +60,34 @@ public class Api {
         conn.disconnect();
         if (code < 200 || code >= 300) throw new Exception("HTTP " + code);
         return new JSONObject(sb.toString());
+    }
+
+    /** Pulls the current engine URL. Silent on failure; the built-in URL stays in use. */
+    public static void refreshEndpoint(Context ctx) {
+        final Context app = ctx.getApplicationContext();
+        new Thread(() -> {
+            HttpURLConnection conn = null;
+            try {
+                conn = (HttpURLConnection) new URL(CONFIG_URL).openConnection();
+                conn.setConnectTimeout(8000);
+                conn.setReadTimeout(8000);
+                conn.setRequestProperty("Cache-Control", "no-store");
+                if (conn.getResponseCode() != 200) return;
+                StringBuilder sb = new StringBuilder();
+                BufferedReader br = new BufferedReader(new InputStreamReader(conn.getInputStream(), StandardCharsets.UTF_8));
+                String line;
+                while ((line = br.readLine()) != null) {
+                    if (sb.length() > 4000) break;
+                    sb.append(line);
+                }
+                br.close();
+                String u = new JSONObject(sb.toString()).optString("url", "");
+                if (u.startsWith("https://script.google.com/macros/s/")) ENDPOINT = u;
+            } catch (Throwable ignored) {
+            } finally {
+                if (conn != null) conn.disconnect();
+            }
+        }).start();
     }
 
     /** Public IP, needed by the server's ban key (IP + fingerprint). Cached for 6 hours. */

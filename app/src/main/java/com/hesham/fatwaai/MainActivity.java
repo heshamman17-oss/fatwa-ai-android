@@ -50,6 +50,7 @@ public class MainActivity extends AppCompatActivity {
         night = (getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK)
                 == Configuration.UI_MODE_NIGHT_YES;
         buildUi();
+        Api.refreshEndpoint(this);
         checkUpdates();
     }
 
