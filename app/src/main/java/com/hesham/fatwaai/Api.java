@@ -160,6 +160,20 @@ public class Api {
         m.summary = res.optString("summary", "");
         m.condition = res.optString("condition", "");
         m.notice = res.optString("notice", "");
+        JSONArray mts = res.optJSONArray("matches");
+        if (mts != null) {
+            for (int i = 0; i < mts.length(); i++) {
+                JSONObject o = mts.optJSONObject(i);
+                if (o == null) continue;
+                Src s = new Src();
+                s.type = "match";
+                s.title = o.optString("title", "");
+                s.text = o.optString("snippet", "");
+                s.url = o.optString("url", "");
+                s.number = o.optString("number", "");
+                m.matches.add(s);
+            }
+        }
         JSONArray srcs = res.optJSONArray("sources");
         if (srcs != null) {
             for (int i = 0; i < srcs.length(); i++) {
