@@ -21,6 +21,7 @@ public class Msg {
     public String linkUrl = "";
     public String linkText = "";
     public List<Src> sources = new ArrayList<>();
+    public List<Src> matches = new ArrayList<>();
 
     public Msg(int kind, String text) {
         this.kind = kind;
