@@ -159,6 +159,51 @@ public class ChatAdapter extends RecyclerView.Adapter<ChatAdapter.VH> {
         card.setPadding(dp(14), dp(12), dp(14), dp(12));
         card.setBackgroundResource(R.drawable.bg_card);
 
+        if (!m.matches.isEmpty()) {
+            for (int i = 0; i < m.matches.size(); i++) {
+                final Src s = m.matches.get(i);
+                LinearLayout one = new LinearLayout(ctx);
+                one.setOrientation(LinearLayout.VERTICAL);
+                one.setPadding(dp(12), dp(10), dp(12), dp(10));
+                one.setBackgroundResource(R.drawable.bg_cond);
+                LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                        ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+                lp.topMargin = dp(8);
+                one.setLayoutParams(lp);
+                TextView t = new TextView(ctx);
+                t.setText(s.title);
+                t.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15);
+                t.setTypeface(font(true));
+                t.setTextColor(ink());
+                one.addView(t);
+                if (!TextUtils.isEmpty(s.text)) {
+                    TextView sn = new TextView(ctx);
+                    sn.setText(s.text);
+                    sn.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
+                    sn.setTextColor(ink());
+                    sn.setPadding(0, dp(4), 0, 0);
+                    one.addView(sn);
+                }
+                TextView lk = new TextView(ctx);
+                lk.setText((TextUtils.isEmpty(s.number) ? "" : "\u0641\u062a\u0648\u0649 \u0631\u0642\u0645 " + s.number + " \u00b7 ") + "\u0627\u0642\u0631\u0623 \u0627\u0644\u0641\u062a\u0648\u0649 \u2197");
+                lk.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
+                lk.setTextColor(ctx.getColor(R.color.gold));
+                lk.setPadding(0, dp(6), 0, 0);
+                one.addView(lk);
+                one.setOnClickListener(v -> open(s.url));
+                card.addView(one);
+            }
+            if (!TextUtils.isEmpty(m.notice)) {
+                TextView nt = new TextView(ctx);
+                nt.setText(m.notice);
+                nt.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
+                nt.setTextColor(ctx.getColor(R.color.gold));
+                nt.setPadding(0, dp(8), 0, 0);
+                card.addView(nt);
+            }
+            return card;
+        }
+
         // 1) الحكم: الكلمة الكبيرة للخمسة بس
         if (Msg.isBigRuling(m.ruling)) {
             TextView big = new TextView(ctx);
